@@ -6,8 +6,9 @@ from dataclasses import dataclass, field
 
 PER_MILLION = 1_000_000
 
-# Router models that every allowlist keeps. They have no provider endpoints, so they never qualify as a deal.
-ALWAYS_ALLOWED = ("openrouter/auto", "openrouter/auto-beta")
+# Models that every allowlist keeps. The router models have no provider endpoints, so they never have offers.
+AUTO_ROUTERS = ("openrouter/auto", "openrouter/auto-beta")
+ALWAYS_ALLOWED = (*AUTO_ROUTERS, "google/gemini-2.5-flash-lite")
 
 
 @dataclass(frozen=True)
@@ -92,10 +93,13 @@ def qualifies(offer: Offer, rules: Rules) -> bool:
 
 
 def deals_by_model(offers: list[Offer], rules: Rules) -> dict[str, list[Offer]]:
-    """Qualifying offers grouped by model, cheapest input price first."""
+    """Qualifying offers grouped by model, cheapest input price first.
+
+    An ALWAYS_ALLOWED model keeps every offer, so "Restrict providers" keeps its providers.
+    """
     grouped: dict[str, list[Offer]] = {}
     for offer in offers:
-        if qualifies(offer, rules):
+        if offer.model in ALWAYS_ALLOWED or qualifies(offer, rules):
             grouped.setdefault(offer.model, []).append(offer)
     for group in grouped.values():
         group.sort(key=lambda o: (o.prompt, o.completion))

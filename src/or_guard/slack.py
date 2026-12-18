@@ -6,7 +6,7 @@ import json
 import urllib.request
 from typing import Any
 
-from .deals import ALWAYS_ALLOWED, Offer, Plan, ranked
+from .deals import AUTO_ROUTERS, Offer, Plan, ranked
 
 MAX_TABLE_ROWS = 100  # Slack table block limit, header row included
 COLUMNS = ["Model", "Discount", "Input $/1M", "Output $/1M"]
@@ -34,7 +34,7 @@ def build_message(
     if len(table) > room:
         table = [*table[: room - 1], [f"and {len(table) - room + 1} more", "-", "-", "-"]]
     rows = [[{"type": "raw_text", "text": cell} for cell in row] for row in [COLUMNS, *table]]
-    routers = " or ".join(f"`{m}`" for m in ALWAYS_ALLOWED)
+    routers = " or ".join(f"`{m}`" for m in AUTO_ROUTERS)
     recommendation = (
         f":bulb: *Recommendation:* set the model in your code to {routers}. "
         "The Auto Router chooses a model for each request. Both router models stay allowed on every update, "

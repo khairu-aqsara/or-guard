@@ -13,12 +13,17 @@ WORKSPACE = {"id": "ws-1", "name": "Dev", "slug": "dev"}
 MODELS = [
     {"id": "a/cheap", "name": "A: Cheap", "canonical_slug": "a/cheap-20260101", "links": {"details": "/x"}},
     {"id": "b/full", "name": "B: Full", "canonical_slug": "b/full-20260101", "links": {"details": "/y"}},
+    {"id": "google/gemini-2.5-flash-lite", "name": "Gemini", "canonical_slug": "google/gemini-2.5-flash-lite"},
 ]
 ENDPOINTS = {
     "a/cheap": [
         {"provider_name": "Novita", "pricing": {"prompt": "0.0000005", "completion": "0.000001", "discount": 0.5}}
     ],
     "b/full": [{"provider_name": "Groq", "pricing": {"prompt": "0.000001", "completion": "0.000002"}}],
+    # No deal, but always allowed, so "Restrict providers" keeps its provider.
+    "google/gemini-2.5-flash-lite": [
+        {"provider_name": "Google", "pricing": {"prompt": "0.000002", "completion": "0.000004"}}
+    ],
 }
 POLICY = {
     "id": "pol-1",
@@ -46,7 +51,8 @@ class FakeManagement:
 @pytest.fixture
 def fake_openrouter(monkeypatch):
     monkeypatch.setattr(api, "fetch_models", lambda: MODELS)
-    monkeypatch.setattr(api, "fetch_provider_slugs", lambda: {"Novita": "novita", "Groq": "groq"})
+    slugs = {"Novita": "novita", "Groq": "groq", "Google": "google-ai-studio"}
+    monkeypatch.setattr(api, "fetch_provider_slugs", lambda: slugs)
     monkeypatch.setattr(api, "fetch_all_endpoints", lambda models: ENDPOINTS)
     monkeypatch.setenv("ENABLE_SLACK_NOTIFICATION", "true")
     monkeypatch.setenv("SLACK_BOT_TOKEN", "xoxb-test")
@@ -102,7 +108,7 @@ async def test_apply_replaces_allowlist_and_posts_to_slack(fake_openrouter):
         table.focus()
         table.move_cursor(row=0)  # openrouter/auto cannot be removed
         await pilot.press("space")
-        table.move_cursor(row=2)  # a/cheap
+        table.move_cursor(row=3)  # a/cheap, after the 3 always-allowed rows
         await pilot.press("space")
         assert guard.selected == set()
         await pilot.press("space")
@@ -116,10 +122,15 @@ async def test_apply_replaces_allowlist_and_posts_to_slack(fake_openrouter):
     policy_id, workspace_id, name, config = mgmt.updates[0]
     assert (policy_id, workspace_id, name) == ("pol-1", "ws-1", "Team models")
     assert config == {
-        "allowed_models": ["a/cheap-20260101", "openrouter/auto", "openrouter/auto-beta"],
-        "allowed_providers": ["novita"],
+        "allowed_models": [
+            "a/cheap-20260101",
+            "google/gemini-2.5-flash-lite",
+            "openrouter/auto",
+            "openrouter/auto-beta",
+        ],
+        "allowed_providers": ["google-ai-studio", "novita"],
         "enforce_zdr_openai": True,
     }
     token, channel, text, _ = fake_openrouter[0]
     assert (token, channel) == ("xoxb-test", "C123")
-    assert "(3 added, 1 removed)" in text
+    assert "(4 added, 1 removed)" in text

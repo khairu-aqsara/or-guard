@@ -80,7 +80,9 @@ discount follow, cheapest input price first. The price columns show the cheapest
 
 - Apply **replaces** the whole `allowed_models` list with the selected models. A model that is not
   selected is removed. Apps that call a removed model by name get HTTP 403.
-- `openrouter/auto` and `openrouter/auto-beta` are **always** in the list. You cannot remove them.
+- `openrouter/auto`, `openrouter/auto-beta` and `google/gemini-2.5-flash-lite` are **always** in the list.
+  You cannot remove them. When "Restrict providers" is on, the providers of `google/gemini-2.5-flash-lite`
+  stay in `allowed_providers`, also when the model has no deal.
 - or-guard writes each model as its `canonical_slug`, for example `deepseek/deepseek-v4-flash-20260423`.
   The OpenRouter site shows a warning icon for a model stored by its short id. Variants such as
   `:free` keep their id, because they share the canonical slug of the base model.

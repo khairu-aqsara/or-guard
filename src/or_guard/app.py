@@ -307,17 +307,19 @@ class GuardApp(App):
         self.deals = deals_by_model(self.offers, rules)
         current = self.current_models()
         in_policy = set(current or [])
-        self.selected = set(self.deals)
+        self.selected = set(self.deals).difference(ALWAYS_ALLOWED)
 
         table = self.query_one(DataTable)
         table.clear()
-        for model in ALWAYS_ALLOWED:
-            table.add_row(self.mark(model), model, "-", "-", "-", "router, no provider", "always allowed", key=model)
-        for model in ranked(list(self.deals), self.deals):
-            offers = self.deals[model]
+        for model in [*ALWAYS_ALLOWED, *ranked(sorted(self.selected), self.deals)]:
+            offers = self.deals.get(model)
+            if not offers:
+                row = (self.mark(model), model, "-", "-", "-", "router, no provider", "always allowed")
+                table.add_row(*row, key=model)
+                continue
             best = offers[0]
             providers = ", ".join(o.provider + (f" -{o.discount:.0%}" if o.discount > 0 else "") for o in offers)
-            status = "in policy" if model in in_policy else "new"
+            status = "always allowed" if model in ALWAYS_ALLOWED else "in policy" if model in in_policy else "new"
             table.add_row(
                 self.mark(model),
                 model,
@@ -343,9 +345,10 @@ class GuardApp(App):
             now = f"Policy '{self.policy['name']}' allows every model now."
         else:
             now = f"Policy '{self.policy['name']}' allows {len(current)} models now."
-        offer_count = sum(len(v) for v in self.deals.values())
+        matched = [v for m, v in self.deals.items() if m not in ALWAYS_ALLOWED]
+        offer_count = sum(len(v) for v in matched)
         self.set_status(
-            f"{len(self.deals)} models match the rules ({offer_count} provider offers). "
+            f"{len(matched)} models match the rules ({offer_count} provider offers). "
             f"{len(self.selected)} selected, plus {len(ALWAYS_ALLOWED)} always allowed. {now}"
         )
 
@@ -363,7 +366,7 @@ class GuardApp(App):
         self.update_status()
 
     def action_select_all(self, value: bool) -> None:
-        self.selected = set(self.deals) if value else set()
+        self.selected = set(self.deals).difference(ALWAYS_ALLOWED) if value else set()
         table = self.query_one(DataTable)
         for row_key in table.rows:
             table.update_cell(row_key, "Allow", self.mark(str(row_key.value)))

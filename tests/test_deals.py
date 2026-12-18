@@ -70,7 +70,7 @@ def test_build_plan_replaces_the_list_and_keeps_routers():
     plan = build_plan({"a/m"}, deals, current_models=["old/m", "openrouter/auto"], restrict_providers=True)
 
     assert plan.allowed_models == sorted(["a/m", *ALWAYS_ALLOWED])
-    assert plan.added == ["a/m", "openrouter/auto-beta"]
+    assert plan.added == ["a/m", "google/gemini-2.5-flash-lite", "openrouter/auto-beta"]
     assert plan.removed == ["old/m"]
     assert plan.allowed_providers == ["novita"]
     assert build_plan({"a/m"}, deals, None, restrict_providers=False).allowed_providers is None
@@ -86,7 +86,13 @@ def test_apply_plan_writes_canonical_slugs_and_keeps_other_settings():
     config = apply_plan({"allowed_models": ["x"], "enforce_zdr_openai": True}, plan, stored_ids(models))
 
     assert config == {
-        "allowed_models": ["a/m-20260101", "a/m:free", "openrouter/auto", "openrouter/auto-beta"],
+        "allowed_models": [
+            "a/m-20260101",
+            "a/m:free",
+            "google/gemini-2.5-flash-lite",
+            "openrouter/auto",
+            "openrouter/auto-beta",
+        ],
         "allowed_providers": None,
         "enforce_zdr_openai": True,
     }
